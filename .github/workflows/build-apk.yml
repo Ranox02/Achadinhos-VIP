@@ -27,11 +27,9 @@ jobs:
 
       - name: Configurar Android SDK
         uses: android-actions/setup-android@v3
-
-      - name: Instalar pacotes do SDK Android
-        run: |
-          yes | sdkmanager --licenses || true
-          sdkmanager "platform-tools" "platforms;android-36" "build-tools;34.0.0"
+        with:
+          api-level: 36
+          build-tools-version: 34.0.0
 
       - name: Preparar keystore e arquivos de ambiente
         run: |
