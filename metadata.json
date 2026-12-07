@@ -1,0 +1,6 @@
+{
+  "name": "Achadinhos VIP",
+  "description": "Bot de promoções para rastrear produtos da Shopee, gerar links de afiliado, enviar ofertas no WhatsApp e conversar com assistente Gemini.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}

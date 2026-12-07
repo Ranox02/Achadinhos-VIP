@@ -1,0 +1,282 @@
+rules_version = '2';
+
+service cloud.firestore {
+  match /databases/{database}/documents {
+
+    // Global default-deny safety net
+    match /{document=**} {
+      allow read, write: if false;
+    }
+
+    // Hardened Global Helpers
+    function incoming() {
+      return request.resource.data;
+    }
+
+    function existing() {
+      return resource.data;
+    }
+
+    function isSignedIn() {
+      return request.auth != null;
+    }
+
+    function isOwner(userId) {
+      return isSignedIn() && request.auth.uid == userId;
+    }
+
+    function isValidId(id) {
+      return id is string && id.size() >= 1 && id.size() <= 128 && id.matches('^[a-zA-Z0-9_\\-]+$');
+    }
+
+    function isNumber(val) {
+      return val is int || val is float;
+    }
+
+    function isHttpsUrl(val, maxLen) {
+      return val is string && val.size() >= 8 && val.size() <= maxLen && val.matches('^https://.*');
+    }
+
+    function isHttpsUrlOrEmpty(val, maxLen) {
+      return val is string && val.size() <= maxLen && (val == '' || val.matches('^https://.*'));
+    }
+
+    // Domain Validation Helpers
+    function isValidBotConfig(data, userId) {
+      return data.userId is string && data.userId == userId && data.userId.size() <= 128 &&
+             data.affiliateId is string && data.affiliateId.size() <= 64 &&
+             (!('affiliateId2' in data) || (data.affiliateId2 is string && data.affiliateId2.size() <= 64)) &&
+             data.subId is string && data.subId.size() <= 64 &&
+             data.shopeeAppId is string && data.shopeeAppId.size() <= 64 &&
+             (!('shopeeAppId2' in data) || (data.shopeeAppId2 is string && data.shopeeAppId2.size() <= 64)) &&
+             data.whatsappChannel in ['INTENT', 'CLOUD_API', 'WEBHOOK'] &&
+             data.whatsappRecipient is string && data.whatsappRecipient.size() <= 128 &&
+             (!('whatsappRecipient2' in data) || (data.whatsappRecipient2 is string && data.whatsappRecipient2.size() <= 128)) &&
+             (!('whatsappRecipient3' in data) || (data.whatsappRecipient3 is string && data.whatsappRecipient3.size() <= 128)) &&
+             data.whatsappPhoneNumberId is string && data.whatsappPhoneNumberId.size() <= 64 &&
+             isHttpsUrlOrEmpty(data.webhookUrl, 500) &&
+             data.minDiscountPercent is int && data.minDiscountPercent >= 0 && data.minDiscountPercent <= 99 &&
+             data.checkIntervalMinutes is int && data.checkIntervalMinutes >= 1 && data.checkIntervalMinutes <= 1440 &&
+             data.botEnabled is bool &&
+             data.messageTemplate is string && data.messageTemplate.size() >= 1 && data.messageTemplate.size() <= 1000 &&
+             data.createdAt is timestamp && data.createdAt <= request.time &&
+             data.updatedAt is timestamp && data.updatedAt <= request.time;
+    }
+
+    function isValidTrackedProduct(data, userId) {
+      return data.userId is string && data.userId == userId && data.userId.size() <= 128 &&
+             data.title is string && data.title.size() >= 1 && data.title.size() <= 240 &&
+             isHttpsUrl(data.productUrl, 1000) &&
+             isHttpsUrl(data.affiliateUrl, 1200) &&
+             isHttpsUrlOrEmpty(data.imageUrl, 1000) &&
+             data.category is string && data.category.size() >= 1 && data.category.size() <= 80 &&
+             isNumber(data.currentPrice) && data.currentPrice >= 0 && data.currentPrice <= 1000000 &&
+             isNumber(data.originalPrice) && data.originalPrice >= 0 && data.originalPrice <= 1000000 &&
+             isNumber(data.targetPrice) && data.targetPrice >= 0 && data.targetPrice <= 1000000 &&
+             data.discountPercent is int && data.discountPercent >= 0 && data.discountPercent <= 99 &&
+             isNumber(data.commissionPercent) && data.commissionPercent >= 0 && data.commissionPercent <= 100 &&
+             data.status in ['ACTIVE', 'TARGET_HIT', 'RESERVED', 'PAUSED'] &&
+             data.autoSend is bool &&
+             data.generatedCopy is string && data.generatedCopy.size() <= 2000 &&
+             (!('accountSlot' in data) || (data.accountSlot is int && data.accountSlot >= 1 && data.accountSlot <= 2)) &&
+             (!('targetRecipient' in data) || (data.targetRecipient is string && data.targetRecipient.size() <= 128)) &&
+             (!('clicksCount' in data) || (data.clicksCount is int && data.clicksCount >= 0 && data.clicksCount <= 100000000)) &&
+             (!('purchasesCount' in data) || (data.purchasesCount is int && data.purchasesCount >= 0 && data.purchasesCount <= 100000000)) &&
+             (!('earnedProfit' in data) || (isNumber(data.earnedProfit) && data.earnedProfit >= 0 && data.earnedProfit <= 100000000)) &&
+             (!('lastCheckedAt' in data) || (data.lastCheckedAt is timestamp && data.lastCheckedAt <= request.time)) &&
+             (!('lastSentAt' in data) || (data.lastSentAt is timestamp && data.lastSentAt <= request.time)) &&
+             data.createdAt is timestamp && data.createdAt <= request.time &&
+             data.updatedAt is timestamp && data.updatedAt <= request.time;
+    }
+
+    function isValidDispatchLog(data, userId) {
+      return data.userId is string && data.userId == userId && data.userId.size() <= 128 &&
+             data.productId is string && data.productId.size() >= 1 && data.productId.size() <= 128 &&
+             data.productTitle is string && data.productTitle.size() >= 1 && data.productTitle.size() <= 240 &&
+             isHttpsUrl(data.affiliateUrl, 1200) &&
+             data.channel in ['WHATSAPP_INTENT', 'WHATSAPP_CLOUD_API', 'WEBHOOK'] &&
+             data.recipient is string && data.recipient.size() <= 128 &&
+             data.messagePreview is string && data.messagePreview.size() >= 1 && data.messagePreview.size() <= 2000 &&
+             data.status in ['SENT', 'FAILED', 'OPENED_WHATSAPP'] &&
+             data.errorMessage is string && data.errorMessage.size() <= 500 &&
+             data.createdAt is timestamp && data.createdAt <= request.time;
+    }
+
+    function isValidAppUpdate(data) {
+      return data.versionCode is int && data.versionCode >= 1 && data.versionCode <= 100000000 &&
+             data.versionName is string && data.versionName.size() >= 1 && data.versionName.size() <= 32 &&
+             isHttpsUrl(data.apkUrl, 1000) &&
+             data.changelog is string && data.changelog.size() <= 2000 &&
+             data.isMandatory is bool &&
+             data.publishedAt is timestamp && data.publishedAt <= request.time &&
+             data.publishedBy is string && data.publishedBy.size() <= 128;
+    }
+
+    function isValidManagedApp(data) {
+      return data.appName is string && data.appName.size() >= 1 && data.appName.size() <= 80 &&
+             data.packageName is string && data.packageName.size() >= 3 && data.packageName.size() <= 128 &&
+             data.packageName.matches('^[a-zA-Z][a-zA-Z0-9_]*(\\.[a-zA-Z0-9_]+)+$') &&
+             data.versionCode is int && data.versionCode >= 1 && data.versionCode <= 100000000 &&
+             data.versionName is string && data.versionName.size() >= 1 && data.versionName.size() <= 32 &&
+             isHttpsUrl(data.apkUrl, 1000) &&
+             data.changelog is string && data.changelog.size() <= 2000 &&
+             data.isMandatory is bool &&
+             data.updatedAt is timestamp && data.updatedAt <= request.time &&
+             data.updatedBy is string && data.updatedBy.size() <= 128;
+    }
+
+    match /users/{userId} {
+
+      // User Bot Configuration
+      match /botConfig/{configId} {
+        allow get: if isOwner(userId) && isValidId(configId);
+        allow list: if isOwner(userId);
+
+        allow create: if isOwner(userId) &&
+                         isValidId(configId) &&
+                         incoming().keys().hasAll([
+                           'userId', 'affiliateId', 'subId', 'shopeeAppId',
+                           'whatsappChannel', 'whatsappRecipient', 'whatsappPhoneNumberId',
+                           'webhookUrl', 'minDiscountPercent', 'checkIntervalMinutes',
+                           'botEnabled', 'messageTemplate', 'createdAt', 'updatedAt'
+                         ]) &&
+                         incoming().keys().hasOnly([
+                           'userId', 'affiliateId', 'affiliateId2', 'subId', 'shopeeAppId', 'shopeeAppId2',
+                           'whatsappChannel', 'whatsappRecipient', 'whatsappRecipient2', 'whatsappRecipient3',
+                           'whatsappPhoneNumberId', 'webhookUrl', 'minDiscountPercent', 'checkIntervalMinutes',
+                           'botEnabled', 'messageTemplate', 'createdAt', 'updatedAt'
+                         ]) &&
+                         isValidBotConfig(incoming(), userId);
+
+        allow update: if isOwner(userId) &&
+                         isValidId(configId) &&
+                         isValidBotConfig(incoming(), userId) &&
+                         incoming().userId == existing().userId &&
+                         incoming().createdAt == existing().createdAt &&
+                         incoming().diff(existing()).affectedKeys().hasOnly([
+                           'affiliateId', 'affiliateId2', 'subId', 'shopeeAppId', 'shopeeAppId2',
+                           'whatsappChannel', 'whatsappRecipient', 'whatsappRecipient2', 'whatsappRecipient3',
+                           'whatsappPhoneNumberId', 'webhookUrl', 'minDiscountPercent', 'checkIntervalMinutes',
+                           'botEnabled', 'messageTemplate', 'updatedAt'
+                         ]);
+
+        allow delete: if isOwner(userId) && isValidId(configId);
+      }
+
+      // Tracked Shopee Products
+      match /products/{productId} {
+        allow get: if isOwner(userId) && isValidId(productId);
+        allow list: if isOwner(userId);
+
+        allow create: if isOwner(userId) &&
+                         isValidId(productId) &&
+                         incoming().keys().hasAll([
+                           'userId', 'title', 'productUrl', 'affiliateUrl',
+                           'imageUrl', 'category', 'currentPrice', 'originalPrice',
+                           'targetPrice', 'discountPercent', 'commissionPercent',
+                           'status', 'autoSend', 'generatedCopy', 'createdAt', 'updatedAt'
+                         ]) &&
+                         incoming().keys().hasOnly([
+                           'userId', 'title', 'productUrl', 'affiliateUrl',
+                           'imageUrl', 'category', 'currentPrice', 'originalPrice',
+                           'targetPrice', 'discountPercent', 'commissionPercent',
+                           'status', 'autoSend', 'generatedCopy',
+                           'accountSlot', 'targetRecipient',
+                           'clicksCount', 'purchasesCount', 'earnedProfit',
+                           'lastCheckedAt', 'lastSentAt', 'createdAt', 'updatedAt'
+                         ]) &&
+                         isValidTrackedProduct(incoming(), userId);
+
+        allow update: if isOwner(userId) &&
+                         isValidId(productId) &&
+                         isValidTrackedProduct(incoming(), userId) &&
+                         incoming().userId == existing().userId &&
+                         incoming().createdAt == existing().createdAt &&
+                         (
+                           // Action 1: Edit product details or automation toggle
+                           incoming().diff(existing()).affectedKeys().hasOnly([
+                             'title', 'productUrl', 'affiliateUrl', 'imageUrl', 'category',
+                             'currentPrice', 'originalPrice', 'targetPrice', 'discountPercent',
+                             'commissionPercent', 'status', 'autoSend', 'generatedCopy',
+                             'accountSlot', 'targetRecipient', 'updatedAt'
+                           ]) ||
+                           // Action 2: Price check / deal dispatch update
+                           incoming().diff(existing()).affectedKeys().hasOnly([
+                             'title', 'imageUrl', 'currentPrice', 'originalPrice',
+                             'discountPercent', 'status', 'generatedCopy',
+                             'accountSlot', 'targetRecipient',
+                             'lastCheckedAt', 'lastSentAt', 'updatedAt'
+                           ]) ||
+                           // Action 3: Update affiliate clicks, purchases, and profit metrics
+                           incoming().diff(existing()).affectedKeys().hasOnly([
+                             'clicksCount', 'purchasesCount', 'earnedProfit', 'updatedAt'
+                           ])
+                         );
+
+        allow delete: if isOwner(userId) && isValidId(productId);
+      }
+
+      // WhatsApp Dispatch Logs
+      match /dispatchLogs/{logId} {
+        allow get: if isOwner(userId) && isValidId(logId);
+        allow list: if isOwner(userId);
+
+        allow create: if isOwner(userId) &&
+                         isValidId(logId) &&
+                         incoming().keys().hasAll([
+                           'userId', 'productId', 'productTitle', 'affiliateUrl',
+                           'channel', 'recipient', 'messagePreview', 'status',
+                           'errorMessage', 'createdAt'
+                         ]) &&
+                         incoming().keys().hasOnly([
+                           'userId', 'productId', 'productTitle', 'affiliateUrl',
+                           'channel', 'recipient', 'messagePreview', 'status',
+                           'errorMessage', 'createdAt'
+                         ]) &&
+                         isValidDispatchLog(incoming(), userId);
+
+        allow delete: if isOwner(userId) && isValidId(logId);
+      }
+    }
+
+    // Global System Configurations & App Updates
+    match /system/{docId} {
+      allow get: if isSignedIn() && docId == 'app_update';
+      allow create, update: if isSignedIn() &&
+                               request.auth.token.email == 'ranox853@gmail.com' &&
+                               request.auth.token.email_verified == true &&
+                               docId == 'app_update' &&
+                               incoming().keys().hasAll([
+                                 'versionCode', 'versionName', 'apkUrl',
+                                 'changelog', 'isMandatory', 'publishedAt', 'publishedBy'
+                               ]) &&
+                               incoming().keys().hasOnly([
+                                 'versionCode', 'versionName', 'apkUrl',
+                                 'changelog', 'isMandatory', 'publishedAt', 'publishedBy'
+                               ]) &&
+                               isValidAppUpdate(incoming());
+    }
+
+    // Multi-App Admin Central Releases
+    match /managedApps/{appId} {
+      allow get, list: if isSignedIn();
+      allow create, update: if isSignedIn() &&
+                               isValidId(appId) &&
+                               request.auth.token.email == 'ranox853@gmail.com' &&
+                               request.auth.token.email_verified == true &&
+                               incoming().keys().hasAll([
+                                 'appName', 'packageName', 'versionCode', 'versionName',
+                                 'apkUrl', 'changelog', 'isMandatory', 'updatedAt', 'updatedBy'
+                               ]) &&
+                               incoming().keys().hasOnly([
+                                 'appName', 'packageName', 'versionCode', 'versionName',
+                                 'apkUrl', 'changelog', 'isMandatory', 'updatedAt', 'updatedBy'
+                               ]) &&
+                               isValidManagedApp(incoming());
+      allow delete: if isSignedIn() &&
+                       isValidId(appId) &&
+                       request.auth.token.email == 'ranox853@gmail.com' &&
+                       request.auth.token.email_verified == true;
+    }
+  }
+}

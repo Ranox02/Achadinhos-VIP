@@ -1,0 +1,210 @@
+{
+  "entities": {
+    "BotConfig": {
+      "title": "BotConfig",
+      "description": "Shopee affiliate and WhatsApp automation settings for a user.",
+      "type": "object",
+      "properties": {
+        "userId": { "type": "string", "description": "Owner Firebase Auth UID." },
+        "affiliateId": { "type": "string", "description": "Shopee Affiliate ID (Account 1)." },
+        "affiliateId2": { "type": "string", "description": "Optional Shopee Affiliate ID (Account 2)." },
+        "subId": { "type": "string", "description": "Affiliate tracking sub_id tag." },
+        "shopeeAppId": { "type": "string", "description": "Optional Shopee Affiliate Open API App ID (Account 1)." },
+        "shopeeAppId2": { "type": "string", "description": "Optional Shopee Affiliate Open API App ID (Account 2)." },
+        "whatsappChannel": {
+          "type": "string",
+          "enum": ["INTENT", "CLOUD_API", "WEBHOOK"],
+          "description": "Active WhatsApp dispatch mode."
+        },
+        "whatsappRecipient": { "type": "string", "description": "Destination phone number or group label for Account 1." },
+        "whatsappRecipient2": { "type": "string", "description": "Optional destination phone number or group label for Account 2." },
+        "whatsappRecipient3": { "type": "string", "description": "Optional 3rd Green-API destination group or contact." },
+        "whatsappPhoneNumberId": { "type": "string", "description": "Meta Cloud API Phone Number ID." },
+        "webhookUrl": { "type": "string", "description": "Optional webhook endpoint for group automation." },
+        "minDiscountPercent": { "type": "integer", "description": "Minimum discount threshold to trigger auto-send." },
+        "checkIntervalMinutes": { "type": "integer", "description": "Price tracking interval in minutes." },
+        "botEnabled": { "type": "boolean", "description": "Whether automated tracking and sending is active." },
+        "messageTemplate": { "type": "string", "description": "WhatsApp promotion message template." },
+        "createdAt": { "type": "string", "format": "date-time", "description": "Server creation timestamp." },
+        "updatedAt": { "type": "string", "format": "date-time", "description": "Server update timestamp." }
+      },
+      "required": [
+        "userId",
+        "affiliateId",
+        "subId",
+        "shopeeAppId",
+        "whatsappChannel",
+        "whatsappRecipient",
+        "whatsappPhoneNumberId",
+        "webhookUrl",
+        "minDiscountPercent",
+        "checkIntervalMinutes",
+        "botEnabled",
+        "messageTemplate",
+        "createdAt",
+        "updatedAt"
+      ]
+    },
+    "TrackedProduct": {
+      "title": "TrackedProduct",
+      "description": "A Shopee product tracked for price drops and affiliate promotion.",
+      "type": "object",
+      "properties": {
+        "userId": { "type": "string", "description": "Owner Firebase Auth UID." },
+        "title": { "type": "string", "description": "Product title." },
+        "productUrl": { "type": "string", "description": "Original Shopee product URL." },
+        "affiliateUrl": { "type": "string", "description": "Generated affiliate redirect URL." },
+        "imageUrl": { "type": "string", "description": "Product image URL." },
+        "category": { "type": "string", "description": "Product category." },
+        "currentPrice": { "type": "number", "description": "Current tracked price in BRL." },
+        "originalPrice": { "type": "number", "description": "Original list price in BRL." },
+        "targetPrice": { "type": "number", "description": "Target alert price in BRL." },
+        "discountPercent": { "type": "integer", "description": "Computed discount percentage." },
+        "commissionPercent": { "type": "number", "description": "Estimated affiliate commission percentage." },
+        "status": {
+          "type": "string",
+          "enum": ["ACTIVE", "TARGET_HIT", "RESERVED", "PAUSED"],
+          "description": "Tracking or reserve state."
+        },
+        "autoSend": { "type": "boolean", "description": "Auto-send to WhatsApp when deal triggers." },
+        "generatedCopy": { "type": "string", "description": "Cached AI or template promotion copy." },
+        "accountSlot": { "type": "integer", "description": "Shopee Affiliate account slot (1 or 2)." },
+        "targetRecipient": { "type": "string", "description": "Optional explicit WhatsApp group/contact for this product." },
+        "clicksCount": { "type": "integer", "description": "Total affiliate link clicks." },
+        "purchasesCount": { "type": "integer", "description": "Total confirmed purchases/buyers." },
+        "earnedProfit": { "type": "number", "description": "Synced or recorded affiliate profit in BRL." },
+        "lastCheckedAt": { "type": "string", "format": "date-time", "description": "Last price check timestamp." },
+        "lastSentAt": { "type": "string", "format": "date-time", "description": "Last WhatsApp send timestamp." },
+        "createdAt": { "type": "string", "format": "date-time", "description": "Server creation timestamp." },
+        "updatedAt": { "type": "string", "format": "date-time", "description": "Server update timestamp." }
+      },
+      "required": [
+        "userId",
+        "title",
+        "productUrl",
+        "affiliateUrl",
+        "imageUrl",
+        "category",
+        "currentPrice",
+        "originalPrice",
+        "targetPrice",
+        "discountPercent",
+        "commissionPercent",
+        "status",
+        "autoSend",
+        "generatedCopy",
+        "createdAt",
+        "updatedAt"
+      ]
+    },
+    "DispatchLog": {
+      "title": "DispatchLog",
+      "description": "Record of a promotion sent or opened in WhatsApp.",
+      "type": "object",
+      "properties": {
+        "userId": { "type": "string", "description": "Owner Firebase Auth UID." },
+        "productId": { "type": "string", "description": "Tracked product document ID." },
+        "productTitle": { "type": "string", "description": "Product title at dispatch time." },
+        "affiliateUrl": { "type": "string", "description": "Affiliate link sent." },
+        "channel": {
+          "type": "string",
+          "enum": ["WHATSAPP_INTENT", "WHATSAPP_CLOUD_API", "WEBHOOK"],
+          "description": "Delivery channel used."
+        },
+        "recipient": { "type": "string", "description": "Target phone number or channel label." },
+        "messagePreview": { "type": "string", "description": "Formatted promotion message sent." },
+        "status": {
+          "type": "string",
+          "enum": ["SENT", "FAILED", "OPENED_WHATSAPP"],
+          "description": "Dispatch outcome."
+        },
+        "errorMessage": { "type": "string", "description": "Error detail when failed." },
+        "createdAt": { "type": "string", "format": "date-time", "description": "Server creation timestamp." }
+      },
+      "required": [
+        "userId",
+        "productId",
+        "productTitle",
+        "affiliateUrl",
+        "channel",
+        "recipient",
+        "messagePreview",
+        "status",
+        "errorMessage",
+        "createdAt"
+      ]
+    },
+    "AppUpdate": {
+      "title": "AppUpdate",
+      "description": "Global OTA APK release published by administrator.",
+      "type": "object",
+      "properties": {
+        "versionCode": { "type": "integer", "description": "Android app versionCode (e.g. 2)." },
+        "versionName": { "type": "string", "description": "User visible version string (e.g. 1.1)." },
+        "apkUrl": { "type": "string", "description": "Direct download link to release APK." },
+        "changelog": { "type": "string", "description": "Changelog and release notes." },
+        "isMandatory": { "type": "boolean", "description": "Whether update is compulsory." },
+        "publishedAt": { "type": "string", "format": "date-time", "description": "Publication timestamp." },
+        "publishedBy": { "type": "string", "description": "Admin email who published this update." }
+      },
+      "required": [
+        "versionCode",
+        "versionName",
+        "apkUrl",
+        "changelog",
+        "isMandatory",
+        "publishedAt",
+        "publishedBy"
+      ]
+    },
+    "ManagedApp": {
+      "title": "ManagedApp",
+      "description": "Additional Android app managed and distributed via the Admin Release Central.",
+      "type": "object",
+      "properties": {
+        "appName": { "type": "string", "description": "Display name of the managed app." },
+        "packageName": { "type": "string", "description": "Android applicationId / package name." },
+        "versionCode": { "type": "integer", "description": "Current published versionCode." },
+        "versionName": { "type": "string", "description": "Current published versionName." },
+        "apkUrl": { "type": "string", "description": "Direct HTTPS download URL for the APK." },
+        "changelog": { "type": "string", "description": "Release notes for users." },
+        "isMandatory": { "type": "boolean", "description": "Whether the update is marked mandatory." },
+        "updatedAt": { "type": "string", "format": "date-time", "description": "Last update timestamp." },
+        "updatedBy": { "type": "string", "description": "Verified admin email." }
+      },
+      "required": [
+        "appName",
+        "packageName",
+        "versionCode",
+        "versionName",
+        "apkUrl",
+        "changelog",
+        "isMandatory",
+        "updatedAt",
+        "updatedBy"
+      ]
+    }
+  },
+  "firestore": {
+    "/users/{userId}/botConfig/{configId}": {
+      "schema": { "$ref": "#/entities/BotConfig" },
+      "description": "Per-user Shopee affiliate and WhatsApp automation configuration."
+    },
+    "/users/{userId}/products/{productId}": {
+      "schema": { "$ref": "#/entities/TrackedProduct" },
+      "description": "Per-user tracked Shopee products and affiliate links."
+    },
+    "/users/{userId}/dispatchLogs/{logId}": {
+      "schema": { "$ref": "#/entities/DispatchLog" },
+      "description": "Per-user WhatsApp promotion dispatch history."
+    },
+    "/system/{docId}": {
+      "schema": { "$ref": "#/entities/AppUpdate" },
+      "description": "Global OTA update release notification for all client apps."
+    },
+    "/managedApps/{appId}": {
+      "schema": { "$ref": "#/entities/ManagedApp" },
+      "description": "Multi-app OTA catalog managed exclusively by the verified administrator."
+    }
+  }
+}

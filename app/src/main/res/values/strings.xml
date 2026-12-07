@@ -1,0 +1,24 @@
+<resources>
+    <string name="app_name">Achadinhos VIP</string>
+    <string name="auth_title">Achadinhos VIP</string>
+    <string name="auth_subtitle">Rastreie preços da Shopee, gere links de afiliado e automatize ofertas no WhatsApp com ajuda da IA.</string>
+    <string name="auth_sign_in_google">Entrar com Google</string>
+    <string name="auth_signing_in">Conectando…</string>
+    <string name="nav_radar">Radar</string>
+    <string name="nav_analytics">Lucros</string>
+    <string name="nav_logs">Envios</string>
+    <string name="nav_chat">Chat IA</string>
+    <string name="nav_settings">Configurar</string>
+    <string name="nav_admin_hub">Central ADM</string>
+    <string name="bot_active_label">Robô Ligado</string>
+    <string name="bot_paused_label">Robô Pausado</string>
+    <string name="scan_now">Verificar Preços Agora</string>
+    <string name="add_product">Novo Produto</string>
+    <string name="send_whatsapp">Enviar WhatsApp</string>
+    <string name="generate_ai_copy">Texto IA</string>
+    <string name="chat_title">Assistente Gemini</string>
+    <string name="chat_role_badge">Ajuda para criar ofertas que vendem</string>
+    <string name="chat_input_hint">Peça um texto de promoção ou dica…</string>
+    <string name="save_settings">Salvar Configurações</string>
+    <string name="sign_out">Sair da Conta</string>
+</resources>
